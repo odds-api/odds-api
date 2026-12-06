@@ -24,7 +24,7 @@ const HARD_STREAM_TIMEOUT_SEC = 30;
 const HOSTED_STREAM_TIMEOUT_SEC = 20;
 const HOSTED_DEFAULT_LIST_LIMIT = 25;
 export const HOSTED_DEFAULT_MAX_OUTPUT_CHARS = 40_000;
-export const HOSTED_DEFAULT_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+export const HOSTED_DEFAULT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_ERROR_DETAIL_CHARS = 500;
 const HARD_PERSISTENT_BUFFER_LIMIT = 5000;
 const HARD_STREAM_READ_MAX_EVENTS = 500;
@@ -81,7 +81,7 @@ export interface RegisterOddsApiToolsOptions {
   hosted?: boolean;
   /** Maximum characters in one tool result. Hosted default 40,000; unlimited otherwise. */
   maxOutputChars?: number;
-  /** Maximum bytes read from one upstream response (hosted default 8 MiB). */
+  /** Maximum bytes read from one upstream response (hosted default 2 MiB). */
   maxResponseBytes?: number;
   /** Sent upstream as `X-Odds-Api-Client` to measure adoption, e.g. `hosted-mcp/0.3.0`. */
   clientTag?: string;
@@ -95,6 +95,13 @@ export class UpstreamGuardError extends Error {
     this.name = "UpstreamGuardError";
   }
 }
+
+/** A path-segment identifier: non-empty, bounded, never "." or ".." (which URL normalization would collapse). */
+const pathIdSchema = z
+  .string()
+  .min(1)
+  .max(256)
+  .regex(/^(?!\.{1,2}$)/, "must not be . or ..");
 
 const READ_ONLY: ToolAnnotations = {
   readOnlyHint: true,
@@ -132,7 +139,7 @@ const oddsFilterSchema = {
 };
 
 const historyFilterSchema = {
-  selection_key: z.string(),
+  selection_key: pathIdSchema,
   market_group_id: z.string().optional(),
   bookmakers: z.string().optional(),
   price_type: z.string().optional(),
@@ -190,7 +197,7 @@ const predictionOrderBookFilterSchema = {
 
 const streamConnectionSchema = {
   endpoint: persistentStreamEndpointSchema,
-  event_id: z.string().optional(),
+  event_id: pathIdSchema.optional(),
   selection_key: z.string().optional(),
   market_group_id: z.string().optional(),
   bookmakers: z.string().optional(),
@@ -383,7 +390,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.get_event",
     "Retrieve detail for one canonical sports event.",
     {
-      event_id: z.string(),
+      event_id: pathIdSchema,
       include_links: z.boolean().optional(),
       include_raw_payload: z.boolean().optional(),
       include_source: z.boolean().optional(),
@@ -396,7 +403,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
   tool(
     "odds_api.get_event_bookmakers",
     "Retrieve bookmakers currently attached to one sports event.",
-    { event_id: z.string() },
+    { event_id: pathIdSchema },
     ({ event_id }) => call("getEventBookmakers")(String(event_id))
   );
 
@@ -406,7 +413,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
       ? "Retrieve a normalized odds snapshot for an event. Filter with bookmakers, market_keys, types or periods: a full snapshot can be very large and is truncated."
       : "Retrieve a normalized odds snapshot for an event.",
     {
-      event_id: z.string(),
+      event_id: pathIdSchema,
       limit: z.number().optional(),
       cursor: z.string().optional(),
       ...oddsFilterSchema
@@ -418,7 +425,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.compare_odds",
     "Retrieve bookmaker comparison data for an event.",
     {
-      event_id: z.string(),
+      event_id: pathIdSchema,
       bookmakers: z.array(z.string()).min(1)
     },
     ({ event_id, bookmakers }) => call("compareBookmakers")(String(event_id), bookmakers as string[])
@@ -442,8 +449,8 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.get_line_movement",
     "Retrieve odds history and line-movement data for a selection.",
     {
-      event_id: z.string(),
-      selection_key: z.string(),
+      event_id: pathIdSchema,
+      selection_key: pathIdSchema,
       market_group_id: z.string().optional(),
       price_type: z.string().optional(),
       from_ts: z.string().optional(),
@@ -460,7 +467,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.get_exchange_orderbook",
     "Retrieve back/lay exchange order books (Betfair, Smarkets, Matchbook) for one sports event.",
     {
-      event_id: z.string(),
+      event_id: pathIdSchema,
       ...exchangeOrderBookFilterSchema,
       refresh: z.boolean().optional(),
       refresh_timeout_seconds: z.number().min(0.5).max(10).optional()
@@ -472,7 +479,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.get_exchange_markets",
     "Discover in-play exchange markets for one sports event and the opaque market IDs used by the multiplexed order book WebSocket.",
     {
-      event_id: z.string(),
+      event_id: pathIdSchema,
       id_type: z
         .literal("betfair")
         .optional()
@@ -487,7 +494,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.get_betfair_event_markets",
     "Discover in-play exchange markets from a native numeric Betfair event ID.",
     {
-      betfair_event_id: z.string(),
+      betfair_event_id: pathIdSchema,
       market_types: z.string().optional(),
       refresh: z.boolean().optional()
     },
@@ -498,7 +505,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.get_prediction_market_orderbook",
     "Retrieve Polymarket and Kalshi probability order books linked to one sports event, with gross and fee-adjusted decimal odds.",
     {
-      event_id: z.string(),
+      event_id: pathIdSchema,
       ...predictionOrderBookFilterSchema
     },
     ({ event_id, ...params }) => call("getPredictionMarketOrderBook")(String(event_id), params as QueryParams)
@@ -527,7 +534,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
 
   tool("odds_api.get_sports", "Retrieve available sports metadata.", {}, () => call("listSports")());
 
-  tool("odds_api.get_results", "Retrieve event result data.", { event_id: z.string() }, ({ event_id }) =>
+  tool("odds_api.get_results", "Retrieve event result data.", { event_id: pathIdSchema }, ({ event_id }) =>
     call("getResults")(String(event_id))
   );
 
@@ -539,7 +546,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.get_racing_event",
     "Retrieve detail for one canonical racing event.",
     {
-      event_id: z.string(),
+      event_id: pathIdSchema,
       include_links: z.boolean().optional(),
       include_raw_payload: z.boolean().optional(),
       include_source: z.boolean().optional()
@@ -551,7 +558,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
     "odds_api.get_racing_odds",
     "Retrieve normalized racing odds for a racing event.",
     {
-      event_id: z.string(),
+      event_id: pathIdSchema,
       bookmakers: z.string().optional(),
       market_keys: z.string().optional(),
       ...racingStreamFieldSchema
@@ -580,28 +587,28 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
   tool(
     "odds_api.sample_odds_stream",
     "Collect a bounded SSE sample from an event odds stream for debugging.",
-    { event_id: z.string(), ...oddsFilterSchema, ...sampleControlsSchema },
+    { event_id: pathIdSchema, ...oddsFilterSchema, ...sampleControlsSchema },
     ({ event_id, ...params }) => sample(streamPath("event_odds_sse", String(event_id)), params)
   );
 
   tool(
     "odds_api.sample_event_odds_history_stream",
     "Collect a bounded SSE sample from an event odds history stream for debugging.",
-    { event_id: z.string(), ...historyFilterSchema, ...sampleControlsSchema },
+    { event_id: pathIdSchema, ...historyFilterSchema, ...sampleControlsSchema },
     ({ event_id, ...params }) => sample(streamPath("event_odds_history_sse", String(event_id)), params)
   );
 
   tool(
     "odds_api.sample_exchange_orderbook_stream",
     "Collect a bounded SSE sample from an event exchange order book stream for debugging.",
-    { event_id: z.string(), ...exchangeOrderBookFilterSchema, ...sampleControlsSchema },
+    { event_id: pathIdSchema, ...exchangeOrderBookFilterSchema, ...sampleControlsSchema },
     ({ event_id, ...params }) => sample(streamPath("exchange_orderbook_sse", String(event_id)), params)
   );
 
   tool(
     "odds_api.sample_prediction_orderbook_stream",
     "Collect a bounded SSE sample from an event prediction-market order book stream for debugging.",
-    { event_id: z.string(), ...predictionOrderBookFilterSchema, ...sampleControlsSchema },
+    { event_id: pathIdSchema, ...predictionOrderBookFilterSchema, ...sampleControlsSchema },
     ({ event_id, ...params }) => sample(streamPath("prediction_orderbook_sse", String(event_id)), params)
   );
 
@@ -622,7 +629,7 @@ export function registerOddsApiTools(server: OddsApiToolRegistrar, options: Regi
   tool(
     "odds_api.sample_racing_odds_stream",
     "Collect a bounded SSE sample from a racing event odds stream for debugging.",
-    { event_id: z.string(), ...racingStreamFieldSchema, ...sampleControlsSchema },
+    { event_id: pathIdSchema, ...racingStreamFieldSchema, ...sampleControlsSchema },
     ({ event_id, ...params }) => sample(streamPath("racing_odds_sse", String(event_id)), params)
   );
 
@@ -780,8 +787,8 @@ function textResult(text: string): ToolResult {
 }
 
 /**
- * Serialize a tool value under `maxChars`. Oversized results keep their shape: the largest array (top level, or up
- * to two levels deep) is shortened and a `_truncated` note with a "narrow your query" hint is added. A result
+ * Serialize a tool value under `maxChars`. Oversized results keep their shape: the largest array (up to four levels
+ * deep) is shortened and a `_truncated` note with a "narrow your query" hint is added. A result
  * that cannot be shortened that way returns a bounded text preview.
  */
 export function capJson(value: unknown, maxChars: number, indent?: number): string {
@@ -815,32 +822,42 @@ export function capJson(value: unknown, maxChars: number, indent?: number): stri
     if (candidate.length <= maxChars) return candidate;
   }
 
+  // Last resort: a text preview. Escaping can grow the preview when it is serialized again, so shrink until it fits.
   const envelope = { _truncated: { hint, original_chars: full.length }, preview: "" };
-  const room = Math.max(0, maxChars - serialize(envelope).length - 16);
-  envelope.preview = full.slice(0, room);
-  return serialize(envelope);
+  let room = Math.max(0, maxChars - serialize(envelope).length);
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    envelope.preview = full.slice(0, room);
+    const text = serialize(envelope);
+    if (text.length <= maxChars) return text;
+    room = Math.max(0, room - (text.length - maxChars) - 16);
+  }
+  envelope.preview = "";
+  return serialize(envelope).slice(0, maxChars);
 }
 
 function withTruncation(value: Record<string, unknown>, notes: { path: string; returned: number; total: number }[], hint: string) {
   return { ...value, _truncated: { arrays: notes, hint } };
 }
 
+const MAX_ARRAY_SEARCH_DEPTH = 4;
+
 function largestArray(value: Record<string, unknown>, exclude: string[]): { path: string[]; array: unknown[] } | null {
   let best: { path: string[]; array: unknown[]; size: number } | null = null;
-  const consider = (path: string[], candidate: unknown) => {
-    if (!Array.isArray(candidate) || candidate.length === 0 || exclude.includes(path.join("."))) return;
-    const size = JSON.stringify(candidate)?.length ?? 0;
-    if (!best || size > best.size) best = { path, array: candidate, size };
-  };
-  for (const [key, child] of Object.entries(value)) {
-    if (key === "_truncated") continue;
-    consider([key], child);
-    if (child && typeof child === "object" && !Array.isArray(child)) {
-      for (const [innerKey, inner] of Object.entries(child as Record<string, unknown>)) {
-        consider([key, innerKey], inner);
+  const visit = (node: Record<string, unknown>, path: string[], depth: number) => {
+    for (const [key, child] of Object.entries(node)) {
+      if (depth === 0 && key === "_truncated") continue;
+      const childPath = [...path, key];
+      if (Array.isArray(child)) {
+        if (child.length > 0 && !exclude.includes(childPath.join("."))) {
+          const size = JSON.stringify(child)?.length ?? 0;
+          if (!best || size > best.size) best = { path: childPath, array: child, size };
+        }
+      } else if (child && typeof child === "object" && depth + 1 < MAX_ARRAY_SEARCH_DEPTH) {
+        visit(child as Record<string, unknown>, childPath, depth + 1);
       }
     }
-  }
+  };
+  visit(value, [], 0);
   return best;
 }
 

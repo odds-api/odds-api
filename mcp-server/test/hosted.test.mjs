@@ -208,3 +208,31 @@ test("hosted streaming info points to the local package for persistent sessions"
   const info = JSON.parse((await call(server, "odds_api.get_streaming_info")).content[0].text);
   assert.match(info.guidance.mcp_persistent, /does not keep persistent stream sessions/);
 });
+
+test("capJson never exceeds the cap, even for escape-heavy or deeply nested results", () => {
+  const escapey = capJson({ blob: '"\\'.repeat(30_000) }, 4_000);
+  assert.ok(escapey.length <= 4_000, `escape-heavy result is ${escapey.length}`);
+  JSON.parse(escapey);
+  const deep = { a: { b: { c: { items: Array.from({ length: 4000 }, (_, i) => ({ i, s: "x".repeat(20) })) } } } };
+  const text = capJson(deep, 5_000);
+  assert.ok(text.length <= 5_000, `nested result is ${text.length}`);
+  const parsed = JSON.parse(text);
+  assert.equal(parsed._truncated.arrays[0].path, "a.b.c.items");
+  assert.ok(parsed.a.b.c.items.length > 0);
+});
+
+test("path identifiers reject . and .. so URL normalization cannot change the endpoint", async () => {
+  const urls = [];
+  const { server } = hostedServer(async (url) => {
+    urls.push(String(url));
+    return json({});
+  });
+  for (const bad of ["..", "."]) {
+    const result = await server._registeredTools["odds_api.get_results"].handler({ event_id: bad }, {}).catch((e) => ({ thrown: e }));
+    const parsed = server._registeredTools["odds_api.get_results"].inputSchema.safeParse({ event_id: bad });
+    assert.equal(parsed.success, false);
+    void result;
+  }
+  const ok = server._registeredTools["odds_api.get_results"].inputSchema.safeParse({ event_id: "evt..1" });
+  assert.equal(ok.success, true);
+});

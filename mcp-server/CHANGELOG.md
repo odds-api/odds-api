@@ -7,7 +7,7 @@ Depends on `@odds-api/client` `^0.2.0`.
 ### Added
 
 - `registerOddsApiTools(server, { apiKey, baseUrl, ... })`, exported from `@odds-api/mcp` and the Node-free subpath `@odds-api/mcp/tools`. It registers the tool set on any MCP server with `registerTool` (SDK v1 or v2), so the same tools serve stdio and the hosted Streamable HTTP server at `https://mcp.odds-api.net/mcp`.
-- Hosted mode (`hosted: true`): the persistent stream-session tools (`open_stream`, `read_stream`, `list_streams`, `close_stream`) are not registered; results are capped (default 40,000 characters) with a `_truncated` note and a "narrow your query" hint; list tools default to `limit=25`; stream samples stop after 20 s; every upstream request must stay under the configured API origin and base path, redirects are refused and response bodies are bounded; only the caller's own key is sent; the key is redacted from every result.
+- Hosted mode (`hosted: true`): the persistent stream-session tools (`open_stream`, `read_stream`, `list_streams`, `close_stream`) are not registered; results are capped (default 40,000 characters) with a `_truncated` note and a "narrow your query" hint; list tools default to `limit=25`; stream samples stop after 20 s; every upstream request must stay under the configured API origin and base path, redirects are refused and response bodies are bounded (2 MiB); only the caller's own key is sent; the key is redacted from every result.
 - Tool annotations: data tools are marked `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, so chat clients do not ask for confirmation on every call.
 - Optional `clientTag` sent upstream as `X-Odds-Api-Client`.
 - Type declarations (`dist/*.d.ts`) and an `exports` map.
