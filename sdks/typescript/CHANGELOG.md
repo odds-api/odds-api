@@ -1,6 +1,8 @@
 # Changelog: @odds-api/client
 
-## 0.2.0 - Unreleased (release together with the other two packages)
+## 0.3.0 - Unreleased (release together with the other two packages)
+
+0.2.0 was prepared but never published; its changes below ship as 0.3.0 so all three packages stay on one version with `@odds-api/mcp` 0.3.0 (hosted MCP server support). No other changes.
 
 Released at the same version as `@odds-api/mcp` and the Python SDK `odds-api-client`.
 

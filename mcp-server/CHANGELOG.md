@@ -1,8 +1,8 @@
 # Changelog: @odds-api/mcp
 
-## 0.3.0 - Unreleased
+## 0.3.0 - Unreleased (release together with the other two packages)
 
-Depends on `@odds-api/client` `^0.2.0`.
+Depends on `@odds-api/client` `^0.3.0`. Includes the 0.2.0 changes below, which were never published on their own.
 
 ### Added
 
@@ -19,7 +19,7 @@ Depends on `@odds-api/client` `^0.2.0`.
 - The stdio entry point detects being run through an `npx` bin symlink.
 - Source split into `tools.ts` (shared tools), `streams.ts`, `sse.ts`, `stream-sessions.ts` (Node-only broker) and `index.ts` (stdio). `createServer()` and the stdio behavior are unchanged.
 
-## 0.2.0 - Unreleased (release together with the other two packages)
+## 0.2.0 - Never published (shipped in 0.3.0)
 
 Released at the same version as `@odds-api/client` and the Python SDK `odds-api-client`. Depends on `@odds-api/client` `^0.2.0`.
 
