@@ -38,7 +38,7 @@ After the first successful Actions publish, set each package's publishing access
    mcp-server/package.json
    sdks/python/pyproject.toml
    sdks/python/src/odds_api/__init__.py
-   mcp-server/src/index.ts   (McpServer version)
+   mcp-server/src/tools.ts   (ODDS_API_MCP_VERSION)
    ```
 
    Add the release to each package's `CHANGELOG.md` (`sdks/typescript`, `mcp-server`, `sdks/python`).

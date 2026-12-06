@@ -23,6 +23,27 @@ Use raw REST from `examples/minimal-rest` when the user asks for one curl comman
 }
 ```
 
+## Hosted server (ChatGPT, Claude.ai)
+
+ChatGPT custom connectors and Claude.ai connectors need a remote MCP server over HTTPS with OAuth. The hosted
+server at `https://mcp.odds-api.net/mcp` runs this same tool set in hosted mode: connect it, paste your own API
+key on the consent page, and calls bill to your key's plan and credits. Coding tools (Codex, Claude Code, Cursor)
+can also send `Authorization: Bearer <your api key>` to it instead of using OAuth. The four persistent
+stream-session tools are local-only; run `npx @odds-api/mcp` for those.
+
+## Embedding the tools
+
+```ts
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerOddsApiTools } from "@odds-api/mcp/tools";
+
+const server = new McpServer({ name: "my-odds-server", version: "1.0.0" });
+registerOddsApiTools(server, { apiKey: process.env.ODDS_API_KEY, baseUrl: "https://api.odds-api.net/v1" });
+```
+
+`@odds-api/mcp/tools` has no Node-only imports, so it also runs on Cloudflare Workers and other web runtimes.
+Pass `hosted: true` for a multi-tenant server (see the changelog for what it changes).
+
 ## Mock mode
 
 Use mock mode for local demos, generated apps, agent testing, and examples without a live API key.
@@ -33,7 +54,7 @@ ODDS_API_MOCK=1 npx @odds-api/mcp
 
 ## Tools
 
-The MCP server registers 41 tools (source: `mcp-server/src/index.ts`).
+The MCP server registers 41 tools over stdio and 37 in hosted mode (source: `mcp-server/src/tools.ts`).
 
 - `odds_api.get_api_metadata`: Retrieve Odds API root metadata, reference, and OpenAPI links.
 - `odds_api.get_status`: Retrieve the public Odds API health summary: component status, rate-limit pressure, and data freshness.

@@ -1,6 +1,6 @@
 {
   "name": "@odds-api/mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server for an OpenAPI sports betting odds API for coding agents, with bookmaker comparison, arbitrage, positive EV, line movement, and mock mode tools.",
   "license": "Apache-2.0",
   "homepage": "https://odds-api.net",
@@ -46,10 +46,10 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.20.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@odds-api/client": "^0.2.0",
     "ws": "^8.20.0",
-    "zod": "^3.24.1"
+    "zod": "^4.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
@@ -58,5 +58,17 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tools": {
+      "types": "./dist/tools.d.ts",
+      "default": "./dist/tools.js"
+    },
+    "./package.json": "./package.json"
   }
 }

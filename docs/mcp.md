@@ -42,7 +42,7 @@ ODDS_API_MOCK=1 npx @odds-api/mcp
 
 ## Tools
 
-The MCP server registers 41 tools (source: `mcp-server/src/index.ts`).
+The MCP server registers 41 tools over stdio and 37 in hosted mode (source: `mcp-server/src/tools.ts`).
 
 - `odds_api.get_api_metadata`: Retrieve Odds API root metadata, reference, and OpenAPI links.
 - `odds_api.get_status`: Retrieve the public Odds API health summary: component status, rate-limit pressure, and data freshness.

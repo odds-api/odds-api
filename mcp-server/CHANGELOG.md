@@ -1,5 +1,24 @@
 # Changelog: @odds-api/mcp
 
+## 0.3.0 - Unreleased
+
+Depends on `@odds-api/client` `^0.2.0`.
+
+### Added
+
+- `registerOddsApiTools(server, { apiKey, baseUrl, ... })`, exported from `@odds-api/mcp` and the Node-free subpath `@odds-api/mcp/tools`. It registers the tool set on any MCP server with `registerTool` (SDK v1 or v2), so the same tools serve stdio and the hosted Streamable HTTP server at `https://mcp.odds-api.net/mcp`.
+- Hosted mode (`hosted: true`): the persistent stream-session tools (`open_stream`, `read_stream`, `list_streams`, `close_stream`) are not registered; results are capped (default 40,000 characters) with a `_truncated` note and a "narrow your query" hint; list tools default to `limit=25`; stream samples stop after 20 s; every upstream request must stay under the configured API origin and base path, redirects are refused and response bodies are bounded; only the caller's own key is sent; the key is redacted from every result.
+- Tool annotations: data tools are marked `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, so chat clients do not ask for confirmation on every call.
+- Optional `clientTag` sent upstream as `X-Odds-Api-Client`.
+- Type declarations (`dist/*.d.ts`) and an `exports` map.
+
+### Changed
+
+- Tool failures return a structured `isError` result (`{"error": {"message", "status", "detail"}}`); a 401 or 403 tells the user to reconnect with a current key. Upstream detail is cut to 500 characters.
+- `@modelcontextprotocol/sdk` `^1.32.2` and `zod` `^4.2.0` (was `^1.20.0` and `^3.24.1`).
+- The stdio entry point detects being run through an `npx` bin symlink.
+- Source split into `tools.ts` (shared tools), `streams.ts`, `sse.ts`, `stream-sessions.ts` (Node-only broker) and `index.ts` (stdio). `createServer()` and the stdio behavior are unchanged.
+
 ## 0.2.0 - Unreleased (release together with the other two packages)
 
 Released at the same version as `@odds-api/client` and the Python SDK `odds-api-client`. Depends on `@odds-api/client` `^0.2.0`.
