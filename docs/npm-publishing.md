@@ -13,8 +13,8 @@ Publish through npm Trusted Publishing from GitHub Actions, the same model the P
 - npm scope: `@odds-api`
 - GitHub environment: `npm`
 - Publish workflow: `.github/workflows/npm-publish.yml`
-- Published so far at different versions: `@odds-api/client` `0.1.0` and `@odds-api/mcp` `0.1.0` on npm, `odds-api-client` `0.1.1` on PyPI.
-- From `v0.2.0` the plan is to release all three together at the same version: one GitHub release `vX.Y.Z` triggers `publish-npm` and `publish-python`, which publish `@odds-api/client`, `@odds-api/mcp`, and `odds-api-client` at `X.Y.Z`.
+- Latest release: `v0.2.0` (2026-12-12), with `@odds-api/client`, `@odds-api/mcp` and `odds-api-client` all at `0.2.0`. The npm packages were published through Trusted Publishing with provenance.
+- All three packages are released together at the same version: one GitHub release `vX.Y.Z` triggers `publish-npm` and `publish-python`, which publish `@odds-api/client`, `@odds-api/mcp`, and `odds-api-client` at `X.Y.Z`.
 
 ## One-time npm setup
 

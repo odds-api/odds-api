@@ -1,6 +1,6 @@
 # Changelog: odds-api-client
 
-## 0.2.0 - Unreleased (release together with the other two packages)
+## 0.2.0 - 2026-12-12
 
 Released at the same version as the npm packages `@odds-api/client` and `@odds-api/mcp`.
 

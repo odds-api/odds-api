@@ -1,6 +1,6 @@
 # Changelog: @odds-api/mcp
 
-## 0.2.0 - Unreleased (release together with the other two packages)
+## 0.2.0 - 2026-12-12
 
 Released at the same version as `@odds-api/client` and the Python SDK `odds-api-client`. Depends on `@odds-api/client` `^0.2.0`.
 
