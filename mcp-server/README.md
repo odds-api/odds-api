@@ -1,4 +1,6 @@
 # Odds API MCP Server
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-odds-api-odds-api-62aa26d1/badge.svg)](https://www.tensorblock.co/mcp/servers/github-odds-api-odds-api-62aa26d1)
+
 
 The Odds API MCP server is an MCP server for sports odds and betting odds workflows.
 
